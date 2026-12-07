@@ -254,6 +254,7 @@ textarea { min-height: 6rem; resize: vertical; }
 .merke.ja { color: var(--ok); font-weight: 700; }
 .merke.nei { color: var(--feil); }
 .merke.ingen { color: var(--blekk-dim); }
+.merke.kanskje { color: var(--blekk); font-style: italic; }
 
 /* Filmar frå tidlegare år */
 .filmar { margin: 0; padding: 2rem 0 1rem; text-align: center; font-family: var(--typemaskin); }
@@ -367,7 +368,7 @@ footer { text-align: center; font-family: var(--typemaskin); color: var(--kort-d
     },
     // Oppdikta namn for demomodus. Ekte namn ligg berre i arket.
     inviterte: ['Demo D', 'Kari', 'Ola P', 'Per', 'Siri', 'Test T'],
-    svar: { 'Demo D': ['Demo Demosen', 'Ja'], 'Kari': ['Kari Eksempel', 'Ja'], 'Per': ['Per Plassholdar', 'Nei'] },
+    svar: { 'Demo D': ['Demo Demosen', 'Ja'], 'Kari': ['Kari Eksempel', 'Ja'], 'Per': ['Per Plassholdar', 'Nei'], 'Siri': ['Siri', 'Kanskje'] },
     tips: [
       { tid: '2026-11-15T19:12:00Z', kategori: 'Musikk', tekst: 'Meir ABBA etter kl. 23.', namn: 'Kari' },
       { tid: '2026-11-14T08:40:00Z', kategori: 'Mat og drikke', tekst: 'Vegetar-alternativ som ikkje berre er salat.', namn: '' }
@@ -849,8 +850,10 @@ footer { text-align: center; font-family: var(--typemaskin); color: var(--kort-d
     if (!harListe && (filter === 'alle' || filter === 'ingen')) filter = harListe ? 'alle' : 'ja';
 
     const l = gjester.liste;
+    // «Kanskje» (svar gitt utanom sida) tel med under «Ikkje svart», men får eige merke.
     const n = { alle: l.length, ja: 0, nei: 0, ingen: 0 };
     l.forEach(g => { n[g.svar === 'Ja' ? 'ja' : g.svar === 'Nei' ? 'nei' : 'ingen']++; });
+    const kanskje = l.filter(g => g.svar === 'Kanskje').length;
     ['alle', 'ja', 'nei', 'ingen'].forEach(k => {
       $('#t-' + k).textContent = harListe || k !== 'alle' ? n[k] : '';
       $('#fl-' + k).textContent = '(' + n[k] + ')';
@@ -859,25 +862,25 @@ footer { text-align: center; font-family: var(--typemaskin); color: var(--kort-d
     const delar = [];
     if (harListe) delar.push($('#t-alle').textContent + ' inviterte');
     delar.push(n.ja + ' kjem', n.nei + ' kan ikkje');
-    if (harListe) delar.push(n.ingen + ' har ikkje svart');
+    if (harListe) delar.push(n.ingen + ' har ikkje svart' + (kanskje ? ' (' + kanskje + ' kanskje)' : ''));
     $('#gjester-samandrag').textContent = stor(delar.join(', ')) + '.';
 
     document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
 
     const synlege = l.filter(g => filter === 'alle' || (filter === 'ja' && g.svar === 'Ja') ||
-      (filter === 'nei' && g.svar === 'Nei') || (filter === 'ingen' && !g.svar));
+      (filter === 'nei' && g.svar === 'Nei') || (filter === 'ingen' && g.svar !== 'Ja' && g.svar !== 'Nei'));
     const ul = $('#gjesteliste');
     ul.innerHTML = '';
     synlege.forEach(g => {
       const li = document.createElement('li');
-      const klasse = g.svar === 'Ja' ? 'ja' : g.svar === 'Nei' ? 'nei' : 'ingen';
+      const klasse = g.svar === 'Ja' ? 'ja' : g.svar === 'Nei' ? 'nei' : g.svar === 'Kanskje' ? 'kanskje' : 'ingen';
       li.className = klasse + (megNamn && g.namn === megNamn ? ' meg' : '');
       const namn = document.createElement('span');
       namn.className = 'gnamn';
       namn.textContent = g.namn + (megNamn && g.namn === megNamn ? ' (deg)' : '');
       const merke = document.createElement('span');
       merke.className = 'merke ' + klasse;
-      merke.textContent = klasse === 'ja' ? 'Kjem' : klasse === 'nei' ? 'Kan ikkje' : 'Ikkje svart';
+      merke.textContent = { ja: 'Kjem', nei: 'Kan ikkje', kanskje: 'Kanskje', ingen: 'Ikkje svart' }[klasse];
       li.append(namn, merke);
       ul.append(li);
     });
